@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+env/
+.env
+
+# Secrets
+config.py
+
+# Audio and Database Models
+temp.wav
+jarvis_memory.db
+notebooks/
+*.onnx
+*.onnx.json
+audio/models/
+
+# Submodules / heavy builds
+whisper.cpp/
+
+.DS_Store
