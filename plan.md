@@ -41,17 +41,19 @@ ANDROID:
 
 ---
 
-## 🎙 Commands (Your 8)
+## 🎙 Commands
 | # | Command | Notes |
 |---|---|---|
 | 1 | **"Jarvis explain [anything]"** | General explanations, any topic |
-| 2 | **"Jarvis NotebookLM [action]"** | Create/manage study material |
-| 3 | **"Jarvis find movie [name]"** | Via theONE project (repo shared when needed) |
-| 4 | **"Jarvis set timer [X] minutes"** | Simple utility |
-| 5 | **"Jarvis open [app/website]"** | Opens on Mac or Android |
-| 6 | **"Jarvis remember [note]"** | Saves to SQLite memory |
-| 7 | **"Jarvis message [person] on Instagram"** | IG automation (browser) |
-| 8 | **"Jarvis read my notes from today"** | Reads back saved notes aloud |
+| 2 | **"Jarvis create notebook from [PDF]"** | Custom Study Engine (summaries, quizzes, flashcards, mindmaps, Q&A) |
+| 3 | **"Jarvis set timer [X] minutes"** | Simple utility |
+| 4 | **"Jarvis open [app/website]"** | Opens on Mac |
+| 5 | **"Jarvis remember [note]"** | Saves to SQLite memory |
+| 6 | **"Jarvis what is my [fact]?"** | Recalls personal notes |
+| 7 | **"Jarvis update/delete [note]"** | Full CRUD on saved notes |
+| 8 | **"Jarvis search [query]"** | Web search for real-time info |
+| 9 | **"Good morning Jarvis"** | Daily briefing (weather, notes, notifications) |
+| 10 | **"Jarvis find movie [name]"** | Conversational TMDB movie search |
 
 **v2 (future, not now):**
 - Camera integration (see + describe what's in front of you)
@@ -61,31 +63,28 @@ ANDROID:
 ## 📁 File Structure
 ```
 voice-assistant/
-├── main.py               # Main async loop + pipeline
-├── config.py             # API keys, model selection, fallbacks
+├── main.py               # Main loop + pipeline
+├── config.py             # API keys, model selection
 ├── audio/
-│   ├── wake.py           # OpenWakeWord detection
-│   ├── stt.py            # Whisper.cpp / Vosk
-│   └── tts.py            # macOS say / Piper
+│   ├── wake.py           # OpenWakeWord detection + notification queue
+│   ├── stt.py            # Whisper.cpp
+│   └── tts.py            # macOS say (Daniel voice)
 ├── brain/
-│   ├── llm.py            # NIM → Groq → local cascade
-│   └── intent_router.py  # Maps speech → action handler
+│   ├── llm_client.py     # NIM → Groq cascade
+│   ├── intent_router.py  # LLM-based intent classification
+│   ├── conversation.py   # Multi-turn conversation history
+│   ├── study_engine.py   # PDF extraction, Gemini 2.5 Flash study AI
+│   └── async_jobs.py     # Background thread queue + notifications
 ├── intents/
 │   ├── explain.py        # General explanation via LLM
-│   ├── notebooklm.py     # NotebookLM browser automation
-│   ├── movie.py          # theONE integration
+│   ├── notebooklm.py     # Study commands (quiz, summary, flashcards, Q&A)
 │   ├── timer.py          # System timer
 │   ├── launcher.py       # Open app/website
-│   ├── memory.py         # Remember + read notes (SQLite)
-│   └── instagram.py      # IG messaging automation
-├── android/
-│   └── client.py         # WebSocket client (WiFi mode + standalone mode)
-├── walkthroughs/         # Phase-by-phase learning docs (visuals + plain English)
-│   ├── phase_1.md
-│   ├── phase_2.md
-│   └── ...
-└── tests/
-    └── wake_test.py      # 20/20 wake word validation
+│   ├── memory.py         # CRUD notes (SQLite)
+│   └── movie.py          # TMDB Movie searching
+├── notebooks/            # Stored study notebooks (JSON)
+├── walkthroughs/         # Phase-by-phase docs
+└── README.md             # Full command guide
 ```
 
 ---
@@ -109,17 +108,22 @@ voice-assistant/
 - Open app/website
 - Remember note + Read notes (SQLite)
 
-### Phase 3 — NotebookLM Integration
-> Browser automation to create and query NotebookLM study material.
+### Phase 3 — Custom Study Engine (NotebookLM Clone) ✅
+> Built our own study engine instead of browser automation. PDF extraction via PyMuPDF, TOC-aware chapter detection, LLM-powered summaries/quizzes/flashcards/mindmaps.
 
-### Phase 4 — theONE Movie Finder
-> Jarvis calls your existing theONE project to find movies by voice.
+### Phase 4 — Async Architecture + Gemini + Memory CRUD ✅
+> Upgraded study AI to Gemini 2.5 Flash (1M+ token context). Built async job queue so heavy tasks run in background threads. Added full CRUD for notes (create, read, update, delete). Added NIM fallback for API reliability.
 
-### Phase 5 — Instagram Messaging
-> "Jarvis message Ahmed on Instagram 'I'll be late'" → sends it.
-> Browser automation via Playwright.
+### Phase 5 — Web Search + Morning Briefing ✅
+> DuckDuckGo web search integration and a multi-fallback morning briefing that reads weather, notes, and notifications.
 
-### Phase 6 — Android (Dual Mode)
+### Phase 6 — Movie Finder ← NEXT
+> Intelligent, conversational movie search directly within Jarvis using the TMDB API. 
+
+### Phase 7 — Instagram Messaging & Browser AI
+> Instagram messaging automation and advanced browser control.
+
+### Phase 7 — Android (Dual Mode)
 > Android app with WiFi relay mode + standalone cloud mode.
 
 ---
@@ -148,4 +152,4 @@ voice-assistant/
 
 ---
 
-*Last updated: Phase 2 — Complete. Brain + intents + multi-turn conversation + interruptible TTS working. Phase 3 planning next.*
+*Last updated: Phase 5 — Complete. Web Search and Morning Briefing are live. Phase 6 (TMDB Movie Finder) planning next.*

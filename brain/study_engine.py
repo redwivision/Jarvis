@@ -13,6 +13,39 @@ from brain.llm_client import get_llm_response
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOTEBOOKS_DIR = os.path.join(BASE_DIR, "notebooks")
 
+def get_study_response(prompt, system_prompt):
+    from google import genai
+    import config
+    try:
+        client = genai.Client(api_key=config.GEMINI_API_KEY)
+        response = client.models.generate_content(
+            model=config.GEMINI_STUDY_MODEL,
+            contents=system_prompt + "\n\n" + prompt
+        )
+        return response.text
+    except Exception as e:
+        print(f"[Gemini Error] {e}. Falling back to NVIDIA NIM...")
+        from brain.llm_client import nim_client
+        if not nim_client:
+            return "Both primary (Gemini) and fallback (NIM) study models are unavailable."
+            
+        try:
+            # NIM allows ~128k tokens, safely truncate prompt to ~400k characters for fallback
+            safe_prompt = prompt if len(prompt) <= 400000 else prompt[:400000] + "\n\n[...content truncated for Fallback...]"
+            completion = nim_client.chat.completions.create(
+                model="meta/llama-3.1-70b-instruct",
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": safe_prompt}
+                ],
+                temperature=0.3,
+                max_tokens=2048
+            )
+            return completion.choices[0].message.content.strip()
+        except Exception as nim_e:
+            print(f"[NIM Fallback Error] {nim_e}")
+            return "I encountered an error querying the study engines. Both Gemini and NIM endpoints are unreachable right now."
+
 # Ensure notebooks directory exists
 os.makedirs(NOTEBOOKS_DIR, exist_ok=True)
 
@@ -24,30 +57,63 @@ os.makedirs(NOTEBOOKS_DIR, exist_ok=True)
 def extract_text_from_pdf(pdf_path):
     """
     Extract full text from a PDF, organized by page.
-    Returns a list of dicts: [{"page": 1, "text": "..."}, ...]
+    Returns a tuple: (pages_list, toc_list)
     """
     doc = fitz.open(pdf_path)
+    toc = doc.get_toc()
+    
     pages = []
     for i, page in enumerate(doc):
         text = page.get_text("text").strip()
         if text:  # Skip blank pages
             pages.append({"page": i + 1, "text": text})
     doc.close()
-    return pages
+    return pages, toc
 
 
-def detect_chapters(pages):
+def detect_chapters(pages, toc=None):
     """
-    Attempt to detect chapter/unit/section boundaries from the extracted text.
-    Uses common patterns like 'Chapter 1', 'Unit 3', 'Section 2.1', etc.
-    Returns a list of chapters: [{"title": "Chapter 1: ...", "content": "...", "pages": "1-5"}, ...]
+    Intelligently detect chapter/unit boundaries.
+    First tries to use the PDF's native Table of Contents (TOC). 
+    If none exists, falls back to a strict RegEx that ignores sub-decimals (like 1.1).
     """
+    chapters = []
+    
+    # Approach 1: Native PDF Table of Contents
+    if toc and len(toc) > 0:
+        # Filter to only top-level chapters (Level 1) so we don't treat every subtopic as a "Unit"
+        top_level = [item for item in toc if item[0] == 1]
+        if not top_level:
+            top_level = toc # Fallback if no level 1s exist for some reason
+            
+        for i, item in enumerate(top_level):
+            lvl, title, start_page = item
+            # Find the end page (start of next chapter, or very end of book)
+            end_page = top_level[i+1][2] - 1 if i + 1 < len(top_level) else pages[-1]["page"] if pages else start_page
+            
+            content = []
+            for p in pages:
+                if start_page <= p["page"] <= end_page:
+                    content.append(p["text"])
+                    
+            text_block = "\n".join(content).strip()
+            if text_block:
+                chapters.append({
+                    "title": title.strip(),
+                    "content": text_block,
+                    "pages": f"{start_page}-{end_page}" if end_page > start_page else str(start_page)
+                })
+                
+        if chapters:
+            return chapters
+
+    # Approach 2: Strict RegEx Fallback
+    # ONLY match integers, completely ignoring decimals like 1.1, 1.2 to avoid subtopics
     chapter_pattern = re.compile(
-        r'^(?:chapter|unit|section|module|lesson|part)\s+(\d+[\.\d]*)\s*[:\-–—]?\s*(.*)',
+        r'^(?:chapter|unit|module|part)\s+(\d+)\s*[:\-–—]?\s*(.*)',
         re.IGNORECASE | re.MULTILINE
     )
     
-    chapters = []
     current_chapter = None
     current_text = []
     current_start_page = 1
@@ -56,12 +122,10 @@ def detect_chapters(pages):
         text = page_data["text"]
         page_num = page_data["page"]
         
-        # Search for chapter headings in this page
         matches = list(chapter_pattern.finditer(text))
         
         if matches:
             for match in matches:
-                # Save previous chapter
                 if current_chapter or current_text:
                     chapters.append({
                         "title": current_chapter or "Introduction",
@@ -72,19 +136,16 @@ def detect_chapters(pages):
                 
                 chapter_num = match.group(1)
                 chapter_title = match.group(2).strip() or ""
-                # Try to detect if it's unit, chapter, etc.
                 heading_type = match.group(0).split()[0].capitalize()
                 current_chapter = f"{heading_type} {chapter_num}" + (f": {chapter_title}" if chapter_title else "")
                 current_start_page = page_num
                 
-                # Add text after the match
                 remaining = text[match.end():].strip()
                 if remaining:
                     current_text.append(remaining)
         else:
             current_text.append(text)
     
-    # Don't forget the last chapter
     if current_text:
         last_page = pages[-1]["page"] if pages else current_start_page
         chapters.append({
@@ -93,7 +154,6 @@ def detect_chapters(pages):
             "pages": f"{current_start_page}-{last_page}" if last_page > current_start_page else str(current_start_page)
         })
     
-    # If no chapters detected, treat the whole thing as one
     if not chapters:
         full_text = "\n".join([p["text"] for p in pages])
         chapters = [{
@@ -203,8 +263,8 @@ def get_chapter_content(notebook, chapter_query):
 # CONTENT GENERATION (THE MAGIC)
 # ─────────────────────────────────────────────
 
-# Max chars to send to LLM (Groq has context limits)
-MAX_CONTEXT_CHARS = 12000
+# Gemini 1.5/2.5 Flash handles 1M+ tokens smoothly
+MAX_CONTEXT_CHARS = 3000000
 
 def _truncate(text, max_chars=MAX_CONTEXT_CHARS):
     """Truncate text to fit within LLM context window."""
@@ -229,7 +289,7 @@ MATERIAL:
 
 Generate the summary now:"""
 
-    return get_llm_response(prompt, system_prompt="You are a world-class tutor creating study summaries.", temperature=0.3)
+    return get_study_response(prompt, system_prompt="You are a world-class tutor creating study summaries.")
 
 
 def generate_quiz(content, topic="", num_questions=5):
@@ -262,7 +322,7 @@ MATERIAL:
 
 Generate the quiz now:"""
 
-    return get_llm_response(prompt, system_prompt="You are a challenging but fair exam writer.", temperature=0.4)
+    return get_study_response(prompt, system_prompt="You are a challenging but fair exam writer.")
 
 
 def generate_flashcards(content, topic="", num_cards=10):
@@ -292,7 +352,7 @@ MATERIAL:
 
 Generate the flashcards now:"""
 
-    return get_llm_response(prompt, system_prompt="You are a study coach creating flashcards for rapid revision.", temperature=0.3)
+    return get_study_response(prompt, system_prompt="You are a study coach creating flashcards for rapid revision.")
 
 
 def generate_mindmap(content, topic=""):
@@ -324,7 +384,20 @@ MATERIAL:
 
 Generate the mind map now:"""
 
-    return get_llm_response(prompt, system_prompt="You are a visual learning expert creating concept maps.", temperature=0.3)
+    return get_study_response(prompt, system_prompt="You are a visual learning expert creating concept maps.")
+
+def generate_answer(content, question):
+    """Answer a user's question accurately using the notebook content."""
+    prompt = f"""You are Jarvis, a brilliant study assistant. 
+Answer the following question explicitly using the provided study material. 
+If the material doesn't contain the answer, say so. Keep your answer natural, concise, and conversational so it's easy to read aloud.
+
+QUESTION: {question}
+
+MATERIAL:
+{_truncate(content)}
+"""
+    return get_study_response(prompt, system_prompt="You are an expert AI answering questions based on book context. Be conversational.")
 
 
 # ─────────────────────────────────────────────

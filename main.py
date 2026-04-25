@@ -8,15 +8,19 @@ from brain.intent_router import determine_intent
 from brain import conversation
 from intents.timer import handle_timer
 from intents.launcher import handle_open
-from intents.memory import handle_remember, handle_read_notes
+from intents.memory import handle_remember, handle_read_notes, handle_update_note, handle_delete_note
 from intents.explain import handle_explain, handle_general
 from intents.notebooklm import handle_notebook
+from intents.search import handle_search
+from intents.briefing import handle_briefing
+from intents.movie import handle_movie_search
+from intents.watchlist import handle_watchlist
 
 EXIT_WORDS = {"exit", "bye", "stop", "goodbye", "sleep", "shut up"}
 
 def main():
     print("="*50)
-    print(" JARVIS VOICE ASSISTANT - PHASE 3 (CONTINUOUS)")
+    print(" JARVIS VOICE ASSISTANT - PHASE 6")
     print("="*50)
     
     awake = False
@@ -60,8 +64,20 @@ def main():
                     handle_remember(payload)
                 elif intent == "READ_NOTES":
                     handle_read_notes(payload)
+                elif intent == "UPDATE_NOTE":
+                    handle_update_note(payload)
+                elif intent == "DELETE_NOTE":
+                    handle_delete_note(payload)
                 elif intent == "NOTEBOOK":
                     handle_notebook(payload, full_text=text)
+                elif intent == "SEARCH":
+                    handle_search(payload, full_text=text)
+                elif intent == "MORNING_BRIEFING":
+                    handle_briefing(payload, full_text=text)
+                elif intent == "FIND_MOVIE":
+                    handle_movie_search(payload, full_text=text)
+                elif intent == "WATCHLIST":
+                    handle_watchlist(payload, full_text=text)
                 elif intent == "EXPLAIN":
                     handle_explain(payload, full_text=text)
                 else:

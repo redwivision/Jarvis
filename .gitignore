@@ -11,6 +11,8 @@ config.py
 # Audio and Database Models
 temp.wav
 jarvis_memory.db
+search_cache.db
+weather_cache.json
 notebooks/
 *.onnx
 *.onnx.json

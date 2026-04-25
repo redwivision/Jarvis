@@ -40,6 +40,26 @@ def wait_for_wake_word():
     print("\n[SYSTEM] Listening for wake word ('Hey Jarvis')...")
 
     while True:
+        # Check notifications FIRST before grabbing mic data
+        from brain.async_jobs import notification_queue
+        if not notification_queue.empty():
+            msg = notification_queue.get()
+            
+            # pause mic, play notification cleanly
+            mic_stream.stop_stream()
+            mic_stream.close()
+            audio.terminate()
+            
+            print(f"\n[Notification] {msg}")
+            from audio.tts import speak
+            speak("Sir, " + msg)
+            
+            print("\n[SYSTEM] Resuming listening for wake word ('Hey Jarvis')...")
+            # re-open audio
+            audio = pyaudio.PyAudio()
+            mic_stream = audio.open(format=FORMAT, channels=CHANNELS, rate=RATE, input=True, frames_per_buffer=CHUNK)
+            continue
+            
         # Get audio
         audio_data = np.frombuffer(mic_stream.read(CHUNK, exception_on_overflow=False), dtype=np.int16)
 
