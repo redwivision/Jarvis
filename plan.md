@@ -120,11 +120,9 @@ voice-assistant/
 ### Phase 6 — Movie Finder ← NEXT
 > Intelligent, conversational movie search directly within Jarvis using the TMDB API. 
 
-### Phase 7 — Instagram Messaging & Browser AI
-> Instagram messaging automation and advanced browser control.
+### Phase 7 — Android Core Terminal (Native Kotlin)
+> Building a standalone Jetpack Compose Android app that acts as a secure, fast microphone/speaker terminal for Jarvis. MVP uses Mode A (WiFi Relay) connecting to the Mac via Python WebSockets, keeping logic centralized.
 
-### Phase 7 — Android (Dual Mode)
-> Android app with WiFi relay mode + standalone cloud mode.
 
 ---
 

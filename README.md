@@ -5,12 +5,13 @@ Jarvis is a lightning-fast, fully local, multi-turn AI voice assistant built for
 ## 🚀 Features
 
 - **Local Wake Word:** Always-on listening using OpenWakeWord ("Hey Jarvis", 0% CPU).
+- **📱 Android Terminal:** Turn your phone into an always-on Jarvis node with native Jetpack Compose support.
+- **Always-On Duplex:** Continuous 16kHz audio streaming over WiFi with server-side silence detection.
 - **Fast Transcription:** Whisper.cpp handles STT locally in <500ms.
-- **Native macOS TTS:** Flawless zero-latency voice using the high-quality British "Daniel" voice.
-- **Interruptible Speech:** Say "Hey Jarvis" while he's talking, and he will instantly stop and listen.
-- **Async Mastermind:** Handles massive PDF textbook analysis in the background and verbally notifies you when it's done without blocking the voice loop!
-- **Web Search:** Real-time DuckDuckGo search with intelligent caching and LLM-synthesized answers.
-- **Morning Briefing:** "Good morning Jarvis" delivers weather, notes, and pending notifications in one smooth delivery.
+- **Native macOS/Android TTS:** Zero-latency voice via macOS "Daniel" or native Android TTS on your phone.
+- **Interruptible Speech:** Say "Hey Jarvis" mid-sentence to instantly stop Jarvis and issue a new command.
+- **Study Engine:** Gemini 2.5 Flash background ingestion for huge PDF textbooks.
+- **Morning Briefing:** Full daily sync (weather, notes, notifications) via "Good morning" command.
 
 ---
 
@@ -88,9 +89,17 @@ Ensure your API keys are set in `config.py`.
 - `NVIDIA_NIM_KEY` and `GROQ_API_KEY` handle the fast, sub-second intent routing and conversation responses.
 - `GEMINI_API_KEY` handles the heavy 2-million context window tasks for the Study Engine.
 
-### Running Jarvis
+### Running Jarvis (Local Mac Mode)
 ```bash
 source venv/bin/activate
 python3 main.py
 ```
-*Wait for the console to print `[SYSTEM] Listening for wake word ('Hey Jarvis')...` before speaking.*
+
+### Running Jarvis (Android Terminal Mode)
+1. **Start the Brain:**
+```bash
+python3 server.py
+```
+2. **Connect the App:** Open the `JarvisTerminal` app on your Android device and tap the Arc Reactor to SYNC over WiFi.
+
+*Ensure your phone and Mac are on the same local network.*

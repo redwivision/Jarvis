@@ -18,6 +18,35 @@ from intents.watchlist import handle_watchlist
 
 EXIT_WORDS = {"exit", "bye", "stop", "goodbye", "sleep", "shut up"}
 
+def handle_intent(intent, payload, full_text=None):
+    """Routes the determined intent to the appropriate handler."""
+    if intent == "TIMER":
+        handle_timer(payload)
+    elif intent == "OPEN":
+        handle_open(payload)
+    elif intent == "REMEMBER":
+        handle_remember(payload)
+    elif intent == "READ_NOTES":
+        handle_read_notes(payload)
+    elif intent == "UPDATE_NOTE":
+        handle_update_note(payload)
+    elif intent == "DELETE_NOTE":
+        handle_delete_note(payload)
+    elif intent == "NOTEBOOK":
+        handle_notebook(payload, full_text=full_text)
+    elif intent == "SEARCH":
+        handle_search(payload, full_text=full_text)
+    elif intent == "MORNING_BRIEFING":
+        handle_briefing(payload, full_text=full_text)
+    elif intent == "FIND_MOVIE":
+        handle_movie_search(payload, full_text=full_text)
+    elif intent == "WATCHLIST":
+        handle_watchlist(payload, full_text=full_text)
+    elif intent == "EXPLAIN":
+        handle_explain(payload, full_text=full_text)
+    else:
+        handle_general(payload, full_text=full_text)
+
 def main():
     print("="*50)
     print(" JARVIS VOICE ASSISTANT - PHASE 6")
@@ -56,32 +85,8 @@ def main():
                 intent, payload = determine_intent(text)
                 print(f"[Routed Intent]: {intent} | [Payload]: {payload}")
                 
-                if intent == "TIMER":
-                    handle_timer(payload)
-                elif intent == "OPEN":
-                    handle_open(payload)
-                elif intent == "REMEMBER":
-                    handle_remember(payload)
-                elif intent == "READ_NOTES":
-                    handle_read_notes(payload)
-                elif intent == "UPDATE_NOTE":
-                    handle_update_note(payload)
-                elif intent == "DELETE_NOTE":
-                    handle_delete_note(payload)
-                elif intent == "NOTEBOOK":
-                    handle_notebook(payload, full_text=text)
-                elif intent == "SEARCH":
-                    handle_search(payload, full_text=text)
-                elif intent == "MORNING_BRIEFING":
-                    handle_briefing(payload, full_text=text)
-                elif intent == "FIND_MOVIE":
-                    handle_movie_search(payload, full_text=text)
-                elif intent == "WATCHLIST":
-                    handle_watchlist(payload, full_text=text)
-                elif intent == "EXPLAIN":
-                    handle_explain(payload, full_text=text)
-                else:
-                    handle_general(payload, full_text=text)
+                # Execute the matched intent
+                handle_intent(intent, payload, full_text=text)
                 
                 # --- Interrupt handling ---
                 if tts_module.INTERRUPTED:

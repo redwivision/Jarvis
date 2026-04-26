@@ -10,6 +10,12 @@ IS_SPEAKING = False
 INTERRUPTED = False
 _interrupt_thread = None
 _tts_process = None
+_ws_callback = None
+
+def set_ws_callback(callback):
+    """Sets a global callback to reroute TTS text (used by WebSocket Server)."""
+    global _ws_callback
+    _ws_callback = callback
 
 def _get_wake_model():
     """Load the wake word model for interrupt detection (reuses the safe copy)."""
@@ -78,6 +84,11 @@ def speak(text, print_text=True):
         
     if print_text:
         print(f"Jarvis: {text}")
+        
+    # If the WebSocket server has claimed the audio engine, route text to the phone instead
+    if _ws_callback:
+        _ws_callback(text)
+        return
         
     IS_SPEAKING = True
     
