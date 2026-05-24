@@ -2,6 +2,8 @@
 
 Jarvis is a lightning-fast, fully local, multi-turn AI voice assistant built for macOS. It acts as a conversational partner, a memory vault, a real-time web searcher, and a highly advanced asynchronous **Study Engine** (similar to NotebookLM).
 
+*The phone supporting version isn’t ready yet so we suggest using the CLI version*
+
 ## 🚀 Features
 
 - **Local Wake Word:** Always-on listening using OpenWakeWord ("Hey Jarvis", 0% CPU).
